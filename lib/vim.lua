@@ -122,6 +122,11 @@ function VimMode:shouldDimScreenInNormalMode(shouldDimScreen)
   return self
 end
 
+function VimMode:shouldUseVisualArrowNavigation(shouldUseVisualArrowNavigation)
+  self.config.shouldUseVisualArrowNavigation = shouldUseVisualArrowNavigation
+  return self
+end
+
 function VimMode:disableForApp(appName)
   self.appWatcher:disableApp(appName)
 
@@ -355,10 +360,24 @@ function VimMode:fireCommandState()
   local operator = self.commandState.operator
   local motion = self.commandState.motion
 
-  local strategies = {
-    AccessibilityStrategy:new(self),
-    KeyboardStrategy:new(self)
-  }
+  local strategies = {}
+
+  -- Context-Aware Strategy Selection
+  --
+  -- Heuristic: If this is a pure motion (navigation) with no mutating operator,
+  -- prioritize sending native key events. This fixes interaction with
+  -- native UI elements (Autocomplete, Spotlight, Quick Open) which depend
+  -- on receiving actual NSEvents (KeyCodes 125/126).
+  if motion and not operator and self.config.shouldUseVisualArrowNavigation then
+    table.insert(strategies, KeyboardStrategy:new(self))
+    table.insert(strategies, AccessibilityStrategy:new(self))
+  else
+    -- If we are performing an operation (e.g. "delete down"), we prioritize
+    -- the Accessibility strategy to ensure we operate on the precise logical
+    -- text range rather than "visual lines".
+    table.insert(strategies, AccessibilityStrategy:new(self))
+    table.insert(strategies, KeyboardStrategy:new(self))
+  end
 
   local strategy = findFirst(strategies, function(strategy)
     return strategy:isValid()

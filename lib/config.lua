@@ -13,6 +13,7 @@ function Config:new(options)
     fallbackOnlyUrlPatterns = {},
     shouldShowAlertInNormalMode = true,
     shouldDimScreenInNormalMode = true,
+    shouldUseVisualArrowNavigation = false,
   }
 
   setmetatable(config, self)
