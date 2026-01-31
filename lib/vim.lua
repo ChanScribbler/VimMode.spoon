@@ -128,6 +128,11 @@ function VimMode:disableForApp(appName)
   return self
 end
 
+function VimMode:shouldKeepFocusOnListNavigation(shouldKeepFocusOnListNavigation)
+  self.config.shouldKeepFocusOnListNavigation = shouldKeepFocusOnListNavigation
+  return self
+end
+
 function VimMode:updateStateIndicator()
   self.stateIndicator:update()
 

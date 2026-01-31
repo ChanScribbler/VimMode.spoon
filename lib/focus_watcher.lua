@@ -14,7 +14,23 @@ local function createApplicationWatcher(application, vim)
     observer = ax.observer.new(application:pid())
 
     observer
-      :callback(function() vim:exit() end)
+      :callback(function(element)
+        if vim.config.shouldKeepFocusOnListNavigation then
+          -- Common roles for list items/tables that should NOT trigger an exit
+          local rolesToKeep = {
+            AXRow = true,
+            AXCell = true,
+            AXImage = true,
+            AXStaticText = true,
+          }
+
+          if rolesToKeep[element:attributeValue('AXRole')] then
+            return
+          end
+        end
+
+        vim:exit()
+      end)
       :addWatcher(
         ax.applicationElement(application),
         "AXFocusedUIElementChanged"
